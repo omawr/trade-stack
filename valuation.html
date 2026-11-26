@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Don't leak the page URL to any site a link might open -->
+  <meta name="referrer" content="no-referrer">
+  <title>Valuation - Day Trade Journal</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- common.js first: valuation.js uses its shared helpers -->
+  <script src="common.js" defer></script>
+  <script src="valuation.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div>
+      <h1>Valuation</h1>
+      <nav class="site-nav" aria-label="Pages">
+        <a href="index.html">Trade Journal</a>
+        <a href="valuation.html" aria-current="page">Valuation</a>
+      </nav>
+    </div>
+    <div class="toolbar">
+      <button type="button" id="export-btn">Export companies CSV</button>
+      <button type="button" id="import-btn">Import companies CSV</button>
+      <input type="file" id="import-file" accept=".csv,text/csv" hidden>
+    </div>
+  </header>
+
+  <main>
+    <p class="disclaimer" role="note">
+      <strong>Educational estimates only, not investment advice.</strong>
+      Every number here comes from data you enter, and each model makes simplifying assumptions.
+      Small changes to growth or discount rates can move results a lot.
+    </p>
+
+    <!-- ===== Results ===== -->
+    <section class="card" aria-labelledby="results-heading">
+      <h2 id="results-heading">Results</h2>
+      <label class="inline-label">Company
+        <select id="company-select"></select>
+      </label>
+      <p id="results-empty" class="muted">Add a company below to see its estimates.</p>
+
+      <div id="results-body-wrap" hidden>
+        <h3>Key inputs</h3>
+        <dl class="derived">
+          <div><dt>Share price</dt><dd id="derived-price">—</dd></div>
+          <div><dt>Cost of equity (CAPM)</dt><dd id="derived-re">—</dd></div>
+          <div><dt>WACC</dt><dd id="derived-wacc">—</dd></div>
+          <div><dt>Terminal growth (capped)</dt><dd id="derived-gt">—</dd></div>
+          <div><dt>Growth implied by price (reverse DCF)</dt><dd id="derived-reverse">—</dd></div>
+        </dl>
+
+        <h3>Models</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th class="num">Value / share</th>
+                <th class="num">Upside vs price</th>
+                <th>Formula or reason</th>
+              </tr>
+            </thead>
+            <tbody id="models-body"></tbody>
+          </table>
+        </div>
+
+        <h3>Summary</h3>
+        <dl class="stats">
+          <div><dt>Models with a value</dt><dd id="sum-count">—</dd></div>
+          <div><dt>Low</dt><dd id="sum-low">—</dd></div>
+          <div><dt>Median (composite)</dt><dd id="sum-median">—</dd></div>
+          <div><dt>High</dt><dd id="sum-high">—</dd></div>
+          <div><dt>Margin of safety</dt><dd id="sum-mos">—</dd></div>
+        </dl>
+        <p id="sum-label" class="summary-label"></p>
+        <p class="muted small">Margin of safety = (median - price) ÷ median. Positive means price is below the composite estimate.</p>
+
+        <h3>DCF sensitivity</h3>
+        <p id="sensitivity-note" class="muted small"></p>
+        <div class="table-wrap">
+          <table id="sensitivity-table" class="sensitivity"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Macro inputs ===== -->
+    <section class="card" aria-labelledby="macro-heading">
+      <h2 id="macro-heading">Macro inputs</h2>
+      <p class="muted small">Enter in percent (4.3 means 4.3%). Sources are listed in the README.</p>
+      <form id="macro-form" autocomplete="off">
+        <div class="form-grid">
+          <label>As of
+            <input type="date" name="asOf">
+          </label>
+          <label>Risk-free rate, 10-yr Treasury (%)
+            <input type="number" name="riskFreePct" step="any" inputmode="decimal">
+          </label>
+          <label>Equity risk premium (%)
+            <input type="number" name="erpPct" step="any" inputmode="decimal">
+          </label>
+          <label>Long-run growth cap (%)
+            <input type="number" name="growthCapPct" step="any" inputmode="decimal">
+          </label>
+          <label>AAA corporate bond yield (%)
+            <input type="number" name="aaaYieldPct" step="any" inputmode="decimal">
+          </label>
+        </div>
+        <p id="macro-error" class="error" role="alert"></p>
+        <button type="submit" class="primary">Save macro inputs</button>
+      </form>
+    </section>
+
+    <!-- ===== Industry profiles ===== -->
+    <section class="card" aria-labelledby="industry-heading">
+      <h2 id="industry-heading">Industry profiles</h2>
+      <p class="muted small">
+        Rows marked "example" are placeholders, not current market data.
+        Replace them with current medians (for example from Damodaran's industry datasets).
+      </p>
+      <form id="industry-form" autocomplete="off">
+        <input type="hidden" name="id">
+        <div class="form-grid">
+          <label>Industry name
+            <input type="text" name="name" maxlength="60" required>
+          </label>
+          <label>Median P/E <span class="optional">optional</span>
+            <input type="number" name="pe" step="any" min="0" inputmode="decimal">
+          </label>
+          <label>Median EV/EBITDA <span class="optional">optional</span>
+            <input type="number" name="evEbitda" step="any" min="0" inputmode="decimal">
+          </label>
+        </div>
+        <p id="industry-error" class="error" role="alert"></p>
+        <button type="submit" class="primary">Save industry</button>
+        <button type="button" id="industry-cancel">Clear</button>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Industry</th>
+              <th class="num">Median P/E</th>
+              <th class="num">Median EV/EBITDA</th>
+              <th>Data</th>
+              <th><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody id="industries-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===== Companies ===== -->
+    <section class="card" aria-labelledby="company-heading">
+      <h2 id="company-heading">Companies</h2>
+      <p class="muted small">
+        Dollar amounts in plain dollars (not millions). Rates in percent. Only ticker, price, and shares are required;
+        models that need a blank field will say so.
+      </p>
+      <form id="company-form" autocomplete="off">
+        <input type="hidden" name="id">
+        <div class="form-grid">
+          <label>Ticker
+            <input type="text" name="ticker" class="uppercase" maxlength="10" required>
+          </label>
+          <label>Name <span class="optional">optional</span>
+            <input type="text" name="name" maxlength="100">
+          </label>
+          <label>Industry
+            <select name="industry"></select>
+          </label>
+          <label>Share price ($)
+            <input type="number" name="price" step="any" min="0" inputmode="decimal" required>
+          </label>
+          <label>Diluted shares outstanding
+            <input type="number" name="shares" step="any" min="0" inputmode="decimal" required>
+          </label>
+          <label>EPS, TTM ($)
+            <input type="number" name="eps" step="any" inputmode="decimal">
+          </label>
+          <label>Book value per share ($)
+            <input type="number" name="bvps" step="any" inputmode="decimal">
+          </label>
+          <label>Free cash flow to firm, TTM ($)
+            <input type="number" name="fcff" step="any" inputmode="decimal">
+          </label>
+          <label>EBITDA, TTM ($)
+            <input type="number" name="ebitda" step="any" inputmode="decimal">
+          </label>
+          <label>Total debt ($)
+            <input type="number" name="debt" step="any" min="0" inputmode="decimal">
+          </label>
+          <label>Cash ($)
+            <input type="number" name="cash" step="any" min="0" inputmode="decimal">
+          </label>
+          <label>Dividends per share, annual ($)
+            <input type="number" name="dps" step="any" min="0" inputmode="decimal">
+          </label>
+          <label>Beta
+            <input type="number" name="beta" step="any" inputmode="decimal">
+          </label>
+          <label>Growth, years 1-5 (%)
+            <input type="number" name="growthPct" step="any" inputmode="decimal">
+          </label>
+          <label>Terminal growth (%)
+            <input type="number" name="terminalGrowthPct" step="any" inputmode="decimal">
+          </label>
+          <label>Pre-tax cost of debt (%)
+            <input type="number" name="costOfDebtPct" step="any" min="0" inputmode="decimal">
+          </label>
+          <label>Tax rate (%)
+            <input type="number" name="taxRatePct" step="any" min="0" max="100" inputmode="decimal">
+          </label>
+        </div>
+        <p id="company-error" class="error" role="alert"></p>
+        <button type="submit" class="primary" id="company-submit">Add company</button>
+        <button type="button" id="company-cancel">Clear</button>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Ticker</th>
+              <th>Name</th>
+              <th>Industry</th>
+              <th class="num">Price</th>
+              <th><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody id="companies-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

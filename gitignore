@@ -1,0 +1,26 @@
+# Real trade data: never commit
+*.csv
+# To commit a fake demo file later, un-comment the next line:
+# !demo-trades.csv
+
+# Secrets and environment files
+.env
+.env.*
+
+# Firebase service account / admin SDK keys (full admin access, never public)
+*serviceAccount*.json
+*service-account*.json
+*firebase-adminsdk*.json
+*admin-key*.json
+
+# Firebase local tooling
+.firebase/
+firebase-debug.log
+firestore-debug.log
+
+# Dependencies
+node_modules/
+
+# OS junk
+.DS_Store
+Thumbs.db

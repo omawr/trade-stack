@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Don't leak the page URL to any site a link might open -->
+  <meta name="referrer" content="no-referrer">
+  <title>Day Trade Journal</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- defer: script runs after the HTML is parsed, so all elements exist -->
+  <!-- common.js first: app.js uses its shared helpers -->
+  <script src="common.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div>
+      <h1>Day Trade Journal</h1>
+      <nav class="site-nav" aria-label="Pages">
+        <a href="index.html" aria-current="page">Trade Journal</a>
+        <a href="valuation.html">Valuation</a>
+      </nav>
+    </div>
+    <div class="toolbar">
+      <button type="button" id="export-btn">Export CSV</button>
+      <button type="button" id="import-btn">Import CSV</button>
+      <input type="file" id="import-file" accept=".csv,text/csv" hidden>
+    </div>
+  </header>
+
+  <main>
+    <section class="card" aria-labelledby="stats-heading">
+      <h2 id="stats-heading">Stats</h2>
+      <dl class="stats">
+        <div><dt>Trades</dt><dd id="stat-count">0</dd></div>
+        <div><dt>Total P&amp;L</dt><dd id="stat-total">—</dd></div>
+        <div><dt>Win rate</dt><dd id="stat-winrate">—</dd></div>
+        <div><dt>Avg win</dt><dd id="stat-avgwin">—</dd></div>
+        <div><dt>Avg loss</dt><dd id="stat-avgloss">—</dd></div>
+        <div><dt>Expectancy</dt><dd id="stat-expectancy">—</dd></div>
+        <div><dt>Profit factor</dt><dd id="stat-pf">—</dd></div>
+        <div><dt>Avg R</dt><dd id="stat-avgr">—</dd></div>
+      </dl>
+    </section>
+
+    <section class="card" aria-labelledby="form-heading">
+      <h2 id="form-heading">Add trade</h2>
+      <form id="trade-form" autocomplete="off">
+        <div class="form-grid">
+          <label>Date
+            <input type="date" name="date" required>
+          </label>
+          <label>Ticker
+            <input type="text" name="ticker" class="uppercase" maxlength="10" placeholder="AAPL" required>
+          </label>
+          <label>Side
+            <select name="side" required>
+              <option value="long">Long</option>
+              <option value="short">Short</option>
+            </select>
+          </label>
+          <label>Entry price
+            <input type="number" name="entry" step="any" min="0" inputmode="decimal" required>
+          </label>
+          <label>Exit price
+            <input type="number" name="exit" step="any" min="0" inputmode="decimal" required>
+          </label>
+          <label>Shares
+            <input type="number" name="shares" step="any" min="0" inputmode="decimal" required>
+          </label>
+          <label>Planned risk ($) <span class="optional">optional</span>
+            <input type="number" name="risk" step="any" min="0" inputmode="decimal">
+          </label>
+          <label>Setup
+            <input type="text" name="setup" maxlength="50" placeholder="ORB, VWAP reclaim...">
+          </label>
+          <label class="span-full">Notes
+            <textarea name="notes" rows="2" maxlength="1000"></textarea>
+          </label>
+        </div>
+        <p id="form-error" class="error" role="alert"></p>
+        <button type="submit" class="primary">Add trade</button>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="trades-heading">
+      <h2 id="trades-heading">Trades</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Ticker</th>
+              <th>Side</th>
+              <th class="num">Shares</th>
+              <th class="num">Entry</th>
+              <th class="num">Exit</th>
+              <th class="num">P&amp;L</th>
+              <th class="num">R</th>
+              <th>Setup</th>
+              <th>Notes</th>
+              <th><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody id="trades-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
